@@ -33,4 +33,24 @@ describe('lib/config.js', function () {
       config.getAllValues().should.exist
     })
   })
+
+  describe('#getPublicValues', function () {
+    it('should only return settings the browser needs', function () {
+      config.getPublicValues().should.have.all.keys(
+        'baseUrl',
+        'allowCsvDownload',
+        'editorWordWrap',
+        'showSchemaCopyButton'
+      )
+    })
+  })
+
+  describe('#getMaskedValues', function () {
+    it('should mask sensitive values', function () {
+      var values = config.getMaskedValues()
+      values.passphrase.should.equal('**********')
+      values.googleClientId.should.equal('**********')
+      values.port.should.equal(80)
+    })
+  })
 })

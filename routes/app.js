@@ -1,5 +1,6 @@
 var router = require('express').Router()
 var passport = require('passport')
+var _ = require('lodash')
 var getVersion = require('../lib/get-version.js')
 var config = require('../lib/config.js')
 var User = require('../models/User.js')
@@ -27,12 +28,12 @@ router.get('*/api/app', function (req, res) {
     res.json({
       adminRegistrationOpen: adminRegistrationOpen,
       currentUser: user,
-      config: config.getAllValues(),
+      config: config.getPublicValues(),
       smtpConfigured: config.smtpConfigured(),
       googleAuthConfigured: config.googleAuthConfigured(),
       version: getVersion(),
       passport: {
-        strategies: passport._strategies
+        strategies: _.mapValues(passport._strategies, function () { return true })
       }
     })
   })

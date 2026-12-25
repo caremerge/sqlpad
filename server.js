@@ -21,7 +21,6 @@ const GOOGLE_CLIENT_ID = config.get('googleClientId')
 const GOOGLE_CLIENT_SECRET = config.get('googleClientSecret')
 const PUBLIC_URL = config.get('publicUrl')
 const DEBUG = config.get('debug')
-const PASSPHRASE = config.get('passphrase')
 const CERT_PASSPHRASE = config.get('certPassphrase')
 const KEY_PATH = config.get('keyPath')
 const CERT_PATH = config.get('certPath')
@@ -55,8 +54,9 @@ app.use(bodyParser.urlencoded({
   extended: true
 }))
 
-app.use(cookieParser(PASSPHRASE)) // populates req.cookies with an object
-app.use(cookieSession({secret: PASSPHRASE}))
+const SESSION_SECRET = require('./lib/session-secret.js')()
+app.use(cookieParser(SESSION_SECRET)) // populates req.cookies with an object
+app.use(cookieSession({secret: SESSION_SECRET}))
 app.use(passport.initialize())
 app.use(passport.session())
 app.use(BASE_URL, express.static(path.join(__dirname, 'build')))
