@@ -11,6 +11,8 @@ var Query = require('../models/Query.js')
 var mustBeAuthenticated = require('../middleware/must-be-authenticated.js')
 var mustBeAuthenticatedOrChartLink = require('../middleware/must-be-authenticated-or-chart-link-noauth.js')
 
+var UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 // this allows executing a query relying on the saved query text
 // instead of relying on an open endpoint that executes arbitrary sql
 router.get('/api/query-result/:_queryId', mustBeAuthenticatedOrChartLink, function (req, res) {
@@ -50,6 +52,11 @@ router.get('/api/query-result/:_queryId', mustBeAuthenticatedOrChartLink, functi
 // accepts raw inputs from client
 // used during query editing
 router.post('/api/query-result', mustBeAuthenticated, function (req, res) {
+  if (typeof req.body.cacheKey !== 'string' || !UUID_REGEX.test(req.body.cacheKey)) {
+    return res.json({
+      error: 'cacheKey must be a UUID'
+    })
+  }
   var data = {
     connectionId: req.body.connectionId,
     cacheKey: req.body.cacheKey,
