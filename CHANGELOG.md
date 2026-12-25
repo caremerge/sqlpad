@@ -7,6 +7,8 @@ Install a specific version `npm i -g sqlpad@2.1.3`
 ## next (in development)
 - added systemd socket activation support (epeli)
 - added option to disable update check
+- BREAKING: `--passphrase` / `SQLPAD_PASSPHRASE` is now required; the built-in default is removed. Connection credentials are encrypted with AES-256-GCM using a key derived from the passphrase and a per-install salt, and re-encrypted on first start. Session cookies are signed with a random secret stored in `keys.json` in the data directory. Installs that ran without a passphrase should rotate every stored database password.
+- connection passwords (including SOCKS passwords) are no longer returned by the API
 
 ## 2.2.0
 ### May 29, 2017

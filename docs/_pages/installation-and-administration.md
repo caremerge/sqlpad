@@ -32,9 +32,13 @@ The **dir** argument specifies where to keep the sqlpad query/user/connection fi
 
 The **port** argument specifies the port on which SQLPad should run. The default is port 80, but that may not be available.
 
-The **passphrase** argument is used to encrypt database connection usernames and passwords, and cookie encryption. If not provided, SQLPad will use the default to at least prevent usernames and passwords from being stored in plaintext. 
+The **passphrase** argument is required. SQLPad derives the key that encrypts database connection usernames and passwords from it, and will not start without one. Use a long, random value (for example the output of `openssl rand -hex 32`). It can also be provided with the `SQLPAD_PASSPHRASE` environment variable.
+
+SQLPad also creates a `keys.json` file in the **dir** directory holding a random salt and the secret used to sign session cookies. Keep it with the rest of the data directory; deleting it signs everyone out and makes stored connection credentials unreadable.
 
 If a passphrase is ever changed or forgotten, you'll need to re-add the connection usernames and passwords to each database connection. 
+
+Credentials stored by earlier versions are re-encrypted on the first start, provided the same passphrase is supplied. Earlier versions fell back to a passphrase published in the source code when none was set; if yours ran that way, treat every stored database password as exposed, rotate it on the database, and re-enter it in SQLPad.
 
 If you ever want to save the arguments you are passing in so you don't have to remember them, you can save them by passing in the ```--save``` argument.
 

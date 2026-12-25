@@ -64,8 +64,8 @@ key = "passphrase"
 cliFlag = "passphrase"
 envVar = "SQLPAD_PASSPHRASE"
 sensitive = true
-default = "At least the sensitive bits won't be plain text?"
-description = "A string of text used to encrypt sensitive values when stored on disk."
+default = ""
+description = "Required. A long, random string used to derive the key that encrypts database connection credentials stored on disk. SQLPad will not start without it."
 
 [[configItems]]
 interface = "env"
