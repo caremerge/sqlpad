@@ -5,8 +5,8 @@ Usage: sqlpad [options]
 
 Options: 
 
-  --passphrase [phrase]   Passphrase for modest encryption
-                            optional, default: *******
+  --passphrase [phrase]   Passphrase used to encrypt stored connection credentials
+                            required, use a long random value
                             environment var: SQLPAD_PASSPHRASE
   --dir [path]            Data directory 
                             optional, default: $HOME/sqlpad/db
@@ -35,4 +35,4 @@ Options:
 
 Example: 
 
-  sqlpad --dir ./sqlpaddata --ip 127.0.0.1 --port 3000 --passphrase secr3t
+  sqlpad --dir ./sqlpaddata --ip 127.0.0.1 --port 3000 --passphrase <long-random-value>

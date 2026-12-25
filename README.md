@@ -17,6 +17,7 @@ Quickstart:
 # Assuming node 6 or later is installed
 npm install sqlpad -g 
 sqlpad --help
+sqlpad --passphrase "$(openssl rand -hex 32)" --save
 ```
 
 To update sqlpad installed via npm run 

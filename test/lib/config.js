@@ -14,6 +14,9 @@ describe('lib/config.js', function () {
     it('should get a value provided by default', function () {
       config.get('port').should.equal(80)
     })
+    it('should not provide a default passphrase', function () {
+      config.get('passphrase').should.equal('')
+    })
     it('should get a value provided by environment', function () {
       config.get('googleClientId').should.equal('google-client-id')
     })

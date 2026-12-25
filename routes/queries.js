@@ -17,6 +17,14 @@ router.get('/queries/:_id', mustBeAuthenticatedOrChartLink, function (req, res, 
   next()
 })
 
+function connectionSummary (connection) {
+  return {
+    _id: connection._id,
+    name: connection.name,
+    driver: connection.driver
+  }
+}
+
 /*  API routes
 ============================================================================= */
 
@@ -75,6 +83,7 @@ router.get('/api/queries/:_id', mustBeAuthenticatedOrChartLink, function (req, r
         error: 'Problem querying connection database'
       })
     }
+    connections = connections.map(connectionSummary)
     Query.findOneById(req.params._id, function (err, query) {
       if (err) {
         console.error(err)

@@ -21,7 +21,6 @@ const GOOGLE_CLIENT_ID = config.get('googleClientId')
 const GOOGLE_CLIENT_SECRET = config.get('googleClientSecret')
 const PUBLIC_URL = config.get('publicUrl')
 const DEBUG = config.get('debug')
-const PASSPHRASE = config.get('passphrase')
 const CERT_PASSPHRASE = config.get('certPassphrase')
 const KEY_PATH = config.get('keyPath')
 const CERT_PATH = config.get('certPath')
@@ -30,6 +29,15 @@ const SYSTEMD_SOCKET = config.get('systemdSocket')
 if (DEBUG) {
   console.log('Config Values:')
   console.log(config.getAllValues())
+}
+
+let SESSION_SECRET
+try {
+  SESSION_SECRET = require('./lib/keys.js').get().sessionSecret
+} catch (e) {
+  console.error('\n' + e.message)
+  console.error('Choose a long, random value and keep it the same across restarts.\n')
+  process.exit(1)
 }
 
 /*  Express setup
@@ -55,8 +63,8 @@ app.use(bodyParser.urlencoded({
   extended: true
 }))
 
-app.use(cookieParser(PASSPHRASE)) // populates req.cookies with an object
-app.use(cookieSession({secret: PASSPHRASE}))
+app.use(cookieParser(SESSION_SECRET)) // populates req.cookies with an object
+app.use(cookieSession({secret: SESSION_SECRET}))
 app.use(passport.initialize())
 app.use(passport.session())
 app.use(BASE_URL, express.static(path.join(__dirname, 'build')))
