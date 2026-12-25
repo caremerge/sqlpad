@@ -1,5 +1,6 @@
 var Joi = require('joi')
 var db = require('../lib/db.js')
+var decipher = require('../lib/decipher.js')
 var _ = require('lodash')
 
 var schema = {
@@ -21,7 +22,7 @@ var schema = {
   socksHost: Joi.string().optional(),
   socksPort: Joi.string().optional(),
   socksUsername: Joi.string().optional(),
-  socksPassword: Joi.string().optional(),
+  socksPassword: Joi.string().optional(), // encrypted for storage
   mysqlInsecureAuth: Joi.boolean().default(false, 'Mysql Insecure Auth'),
   prestoCatalog: Joi.string().optional().allow(''),
   prestoSchema: Joi.string().optional().allow(''),
@@ -53,6 +54,32 @@ var Connection = function Connection (data) {
   this.prestoSchema = data.prestoSchema
   this.createdDate = data.createdDate
   this.modifiedDate = data.modifiedDate
+}
+
+/*  Serializers
+============================================================================== */
+
+// Only what is needed to pick a connection. Never includes credentials.
+Connection.prototype.toSummaryJSON = function ConnectionToSummaryJSON () {
+  return {
+    _id: this._id,
+    name: this.name,
+    driver: this.driver
+  }
+}
+
+// Fields an admin needs to edit a connection. Secrets are never sent back.
+Connection.prototype.toAdminJSON = function ConnectionToAdminJSON () {
+  var json = Object.assign({}, this)
+  json.username = decipher(this.username)
+  json.password = ''
+  json.socksPassword = ''
+  return json
+}
+
+Connection.prototype.toJSONForUser = function ConnectionToJSONForUser (user) {
+  if (user && user.role === 'admin') return this.toAdminJSON()
+  return this.toSummaryJSON()
 }
 
 Connection.prototype.save = function ConnectionSave (callback) {

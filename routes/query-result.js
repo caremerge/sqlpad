@@ -100,6 +100,7 @@ function getConnection (data, next) {
     connection.maxRows = Number(config.get('queryResultMaxRows'))
     connection.username = decipher(connection.username)
     connection.password = decipher(connection.password)
+    if (connection.socksPassword) connection.socksPassword = decipher(connection.socksPassword)
     data.connection = connection
     return next(null, data)
   })

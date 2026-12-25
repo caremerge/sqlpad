@@ -1,7 +1,6 @@
 var router = require('express').Router()
 var runQuery = require('../lib/run-query.js')
 var cipher = require('../lib/cipher.js')
-var decipher = require('../lib/decipher.js')
 var Connection = require('../models/Connection.js')
 var mustBeAdmin = require('../middleware/must-be-admin.js')
 var mustBeAuthenticated = require('../middleware/must-be-authenticated.js')
@@ -40,13 +39,8 @@ router.get('/api/connections', mustBeAuthenticated, function (req, res) {
         error: 'Problem querying connection database'
       })
     }
-    connections = connections.map((connection) => {
-      connection.username = decipher(connection.username)
-      connection.password = ''
-      return connection
-    })
     res.json({
-      connections: connections
+      connections: connections.map((connection) => connection.toJSONForUser(req.user))
     })
   })
 })
@@ -64,10 +58,8 @@ router.get('/api/connections/:_id', mustBeAuthenticated, function (req, res) {
         error: 'Connection not found'
       })
     }
-    connection.username = decipher(connection.username)
-    connection.password = ''
     return res.json({
-      connection: connection
+      connection: connection.toJSONForUser(req.user)
     })
   })
 })
@@ -77,6 +69,7 @@ router.post('/api/connections', mustBeAdmin, function (req, res) {
   var connection = new Connection(connectionFromBody(req.body))
   connection.username = cipher(connection.username || '')
   connection.password = cipher(connection.password || '')
+  if (connection.socksPassword) connection.socksPassword = cipher(connection.socksPassword)
   connection.save(function (err, newConnection) {
     if (err) {
       console.error(err)
@@ -84,12 +77,8 @@ router.post('/api/connections', mustBeAdmin, function (req, res) {
         error: 'Problem saving connection'
       })
     }
-    if (newConnection) {
-      newConnection.username = decipher(connection.username)
-      newConnection.password = ''
-    }
     return res.json({
-      connection: newConnection
+      connection: newConnection ? newConnection.toAdminJSON() : newConnection
     })
   })
 })
@@ -131,10 +120,8 @@ router.put('/api/connections/:_id', mustBeAdmin, function (req, res) {
           error: 'Problem saving connection'
         })
       }
-      connection.username = decipher(connection.username)
-      connection.password = ''
       return res.json({
-        connection: connection
+        connection: connection ? connection.toAdminJSON() : connection
       })
     })
   })
