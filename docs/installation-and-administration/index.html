@@ -79,6 +79,7 @@
 <p>Then the next time you can simply run...</p>
 <p><code>sqlpad</code> </p>
 <p>...and Sqlpad will use directory ./sqlpad, on port 3000, with the proper encryption passphrase.</p>
+<p>The saved arguments, including any passphrase or SMTP password, are written to <code>.sqlpadrc</code> in your home directory with owner-only (<code>0600</code>) permissions. If the file cannot be restricted to its owner, the save is refused. To keep secrets out of that file entirely, provide them through environment variables such as <code>SQLPAD_PASSPHRASE</code> and <code>SQLPAD_SMTP_PASSWORD</code> instead.</p>
 <p>These settings can be forgotten by running </p>
 <p><code>sqlpad --forget</code></p>
 <h2 id="administration">Administration</h2>
