@@ -1,7 +1,22 @@
 var router = require('express').Router()
 var User = require('../models/User.js')
+var authThrottle = require('../lib/auth-throttle.js')
 
-router.get('/api/password-reset/:passwordResetId', function (req, res) {
+// Reset id lookups are counted per client and only refunded when they succeed,
+// so a client cannot keep guessing reset ids or emails.
+function throttleResetAttempts (req, res, next) {
+  var retryAfter = authThrottle.attempt([
+    [authThrottle.passwordReset.client, authThrottle.clientKey(req)]
+  ])
+  if (retryAfter) return authThrottle.sendTooManyAttempts(res, retryAfter)
+  next()
+}
+
+function releaseResetAttempt (req) {
+  authThrottle.passwordReset.client.release(authThrottle.clientKey(req))
+}
+
+router.get('/api/password-reset/:passwordResetId', throttleResetAttempts, function (req, res) {
   User.findOneByPasswordResetId(req.params.passwordResetId, function (err, user) {
     if (err) {
       console.error(err)
@@ -10,11 +25,12 @@ router.get('/api/password-reset/:passwordResetId', function (req, res) {
     if (!user) {
       return res.json({})
     }
+    releaseResetAttempt(req)
     return res.json({passwordResetId: req.params.passwordResetId})
   })
 })
 
-router.post('/api/password-reset/:passwordResetId', function (req, res) {
+router.post('/api/password-reset/:passwordResetId', throttleResetAttempts, function (req, res) {
   User.findOneByPasswordResetId(req.params.passwordResetId, function (err, user) {
     if (err) {
       console.error(err)
@@ -26,6 +42,7 @@ router.post('/api/password-reset/:passwordResetId', function (req, res) {
     if (req.body.email !== user.email) {
       return res.json({error: 'Incorrect email address'})
     }
+    releaseResetAttempt(req)
     if (req.body.password !== req.body.passwordConfirmation) {
       return res.json({error: 'Passwords do not match'})
     }

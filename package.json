@@ -117,6 +117,7 @@
     "react-s-alert": "^1.1.4",
     "react-select": "^1.0.0-rc.1",
     "standard": "^10.0.2",
+    "supertest": "^3.4.2",
     "taucharts": "^1.2.1",
     "watch": "^1.0.2",
     "whatwg-fetch": "^2.0.1"

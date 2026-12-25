@@ -3,10 +3,17 @@ var nodemailer = require('nodemailer')
 var uuid = require('uuid')
 var User = require('../models/User.js')
 var config = require('../lib/config.js')
+var authThrottle = require('../lib/auth-throttle.js')
 
 router.post('/api/forgot-password', function (req, res) {
-  if (!req.body.email) return res.json({error: 'Email address must be provided'})
+  if (!req.body.email || typeof req.body.email !== 'string') return res.json({error: 'Email address must be provided'})
   if (!config.smtpConfigured()) return res.json({error: 'Email must be configured'})
+  // throttled on the submitted address so the response does not depend on whether the account exists
+  var retryAfter = authThrottle.attempt([
+    [authThrottle.passwordResetRequest.account, authThrottle.accountKey(req.body.email)],
+    [authThrottle.passwordResetRequest.client, authThrottle.clientKey(req)]
+  ])
+  if (retryAfter) return authThrottle.sendTooManyAttempts(res, retryAfter)
   User.findOneByEmail(req.body.email, function (err, user) {
     if (err) {
       console.error(err)
