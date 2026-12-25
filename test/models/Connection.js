@@ -2,6 +2,45 @@
 var expect = require('chai').expect
 var should = require('chai').should()
 var Connection = require('../../models/Connection.js')
+var cipher = require('../../lib/cipher.js')
+
+describe('models/Connection.js serializers', function () {
+  var connection = new Connection({
+    _id: 'connection-id',
+    driver: 'postgres',
+    name: 'test connection',
+    host: 'localhost',
+    username: cipher('username'),
+    password: cipher('password'),
+    postgresCert: '/path/to/cert',
+    useSocks: true,
+    socksUsername: 'socks-username',
+    socksPassword: cipher('socks-password')
+  })
+
+  it('.toSummaryJSON() only returns id, name and driver', function () {
+    expect(connection.toSummaryJSON()).to.deep.equal({
+      _id: 'connection-id',
+      name: 'test connection',
+      driver: 'postgres'
+    })
+  })
+
+  it('.toAdminJSON() decrypts username and blanks secrets', function () {
+    var json = connection.toAdminJSON()
+    expect(json.username).to.equal('username')
+    expect(json.password).to.equal('')
+    expect(json.socksPassword).to.equal('')
+    expect(json.postgresCert).to.equal('/path/to/cert')
+    expect(connection.password).to.equal(cipher('password'))
+  })
+
+  it('.toJSONForUser() only returns the summary to non-admins', function () {
+    expect(connection.toJSONForUser({role: 'editor'})).to.deep.equal(connection.toSummaryJSON())
+    expect(connection.toJSONForUser(undefined)).to.deep.equal(connection.toSummaryJSON())
+    expect(connection.toJSONForUser({role: 'admin'})).to.deep.equal(connection.toAdminJSON())
+  })
+})
 
 describe('models/Connection.js', function () {
   var testConnection
