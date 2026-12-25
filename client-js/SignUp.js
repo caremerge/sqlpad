@@ -3,11 +3,22 @@ import fetchJson from './utilities/fetch-json.js'
 import Alert from 'react-s-alert'
 import page from 'page'
 
+function getQueryParam (name) {
+  const pairs = window.location.search.replace(/^\?/, '').split('&')
+  for (let i = 0; i < pairs.length; i++) {
+    const [key, value] = pairs[i].split('=')
+    if (decodeURIComponent(key) === name) return decodeURIComponent(value || '')
+  }
+  return ''
+}
+
 class SignUp extends React.Component {
   state = {
-    email: '',
+    email: getQueryParam('email'),
+    signupToken: getQueryParam('token'),
     password: '',
-    passwordConfirmation: ''
+    passwordConfirmation: '',
+    signupEmailSent: false
   };
 
   onEmailChange = (e) => {
@@ -24,9 +35,16 @@ class SignUp extends React.Component {
 
   signUp = (e) => {
     e.preventDefault()
-    fetchJson('POST', this.props.config.baseUrl + '/api/signup', this.state)
+    const { email, signupToken, password, passwordConfirmation } = this.state
+    fetchJson('POST', this.props.config.baseUrl + '/api/signup', {
+      email,
+      signupToken,
+      password,
+      passwordConfirmation
+    })
       .then((json) => {
         if (json.error) return Alert.error(json.error)
+        if (json.signupEmailSent) return this.setState({signupEmailSent: true})
         page('/')
       })
       .catch((ex) => {
@@ -53,6 +71,18 @@ class SignUp extends React.Component {
         )
       }
     }
+    if (this.state.signupEmailSent) {
+      return (
+        <div className='signin' >
+          <div className='form-signin'>
+            <h2>SQLPad</h2>
+            <p>
+              Check your email. We sent a link to {this.state.email} to finish signing up.
+            </p>
+          </div>
+        </div>
+      )
+    }
     return (
       <div className='signin' >
         <form className='form-signin' onSubmit={this.signUp}>
@@ -63,6 +93,7 @@ class SignUp extends React.Component {
             type='email'
             className='form-control top-field'
             placeholder='Email address'
+            value={this.state.email}
             onChange={this.onEmailChange}
             required />
           <input

@@ -1,4 +1,5 @@
 var Joi = require('joi')
+var crypto = require('crypto')
 var db = require('../lib/db.js')
 var bcrypt = require('bcrypt-nodejs')
 var _ = require('lodash')
@@ -8,6 +9,9 @@ var schema = {
   email: Joi.string().required(),
   role: Joi.string().lowercase().allow('admin', 'editor', 'viewer'),
   passwordResetId: Joi.string().guid().optional().empty(''),
+  // single-use secret required to set the first password of a user created before signup
+  signupToken: Joi.string().optional().empty(''),
+  signupTokenExpires: Joi.date().optional(),
   passhash: Joi.string().optional(), // may not exist if user hasn't signed up yet
   password: Joi.string().optional().strip(),
   createdDate: Joi.date().default(new Date(), 'time of creation'),
@@ -20,6 +24,8 @@ var User = function User (data) {
   this.email = data.email
   this.role = data.role
   this.passwordResetId = data.passwordResetId
+  this.signupToken = data.signupToken
+  this.signupTokenExpires = data.signupTokenExpires
   this.passhash = data.passhash
   this.password = data.password
   this.createdDate = data.createdDate
@@ -61,6 +67,57 @@ User.prototype.comparePasswordToHash = function comparePasswordToHash (password,
   bcrypt.compare(password, this.passhash, callback)
 }
 
+// Sets a new signup token. Without ttlMs the token does not expire.
+// Call save() afterwards to persist it.
+User.prototype.issueSignupToken = function issueSignupToken (ttlMs) {
+  this.signupToken = crypto.randomBytes(32).toString('hex')
+  this.signupTokenExpires = ttlMs ? new Date(Date.now() + ttlMs) : undefined
+  return this.signupToken
+}
+
+User.prototype.signupTokenExpired = function signupTokenExpired () {
+  return Boolean(this.signupTokenExpires && new Date(this.signupTokenExpires) <= new Date())
+}
+
+// Sets the first password of a user that has not signed up yet.
+// Succeeds only if signupToken matches the unexpired token stored for that email,
+// and consumes the token so it cannot be used again.
+// callback receives (err, completed). completed is boolean
+User.completeSignup = function UserCompleteSignup (email, signupToken, password, callback) {
+  if (typeof email !== 'string' || typeof signupToken !== 'string' || !signupToken ||
+    typeof password !== 'string' || !password) {
+    return callback(null, false)
+  }
+  db.users.findOne({email: email}, function (err, doc) {
+    if (err) return callback(err)
+    if (!doc || doc.passhash || typeof doc.signupToken !== 'string') return callback(null, false)
+    var user = new User(doc)
+    if (user.signupTokenExpired()) return callback(null, false)
+    var expected = Buffer.from(doc.signupToken)
+    var provided = Buffer.from(signupToken)
+    if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) {
+      return callback(null, false)
+    }
+    bcrypt.hash(password, null, null, function (err, hash) {
+      if (err) return callback(err)
+      var now = new Date()
+      // Only the request that still finds this exact token unused may set the password
+      db.users.update(
+        {_id: doc._id, signupToken: doc.signupToken, passhash: {$exists: false}},
+        {
+          $set: {passhash: hash, signupDate: now, modifiedDate: now},
+          $unset: {signupToken: true, signupTokenExpires: true}
+        },
+        {},
+        function (err, numReplaced) {
+          if (err) return callback(err)
+          callback(null, numReplaced === 1)
+        }
+      )
+    })
+  })
+}
+
 /*  Query methods
 ============================================================================== */
 
@@ -89,7 +146,7 @@ User.findOneByPasswordResetId = function UserFindOneByPasswordResetId (id, callb
 }
 
 User.findAll = function UserFindAll (callback) {
-  db.users.find({}, { password: 0, passhash: 0 }).sort({email: 1}).exec(function (err, docs) {
+  db.users.find({}, { password: 0, passhash: 0, signupToken: 0 }).sort({email: 1}).exec(function (err, docs) {
     if (err) return callback(err)
     var users = docs.map(function (doc) {
       return new User(doc)
