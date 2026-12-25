@@ -32,6 +32,14 @@ function connectionFromBody (body) {
   }
 }
 
+// Stored passwords are never sent to clients.
+function forClient (connection) {
+  connection.username = decipher(connection.username)
+  connection.password = ''
+  delete connection.socksPassword
+  return connection
+}
+
 router.get('/api/connections', mustBeAuthenticated, function (req, res) {
   Connection.findAll(function (err, connections) {
     if (err) {
@@ -40,11 +48,7 @@ router.get('/api/connections', mustBeAuthenticated, function (req, res) {
         error: 'Problem querying connection database'
       })
     }
-    connections = connections.map((connection) => {
-      connection.username = decipher(connection.username)
-      connection.password = ''
-      return connection
-    })
+    connections = connections.map(forClient)
     res.json({
       connections: connections
     })
@@ -64,10 +68,8 @@ router.get('/api/connections/:_id', mustBeAuthenticated, function (req, res) {
         error: 'Connection not found'
       })
     }
-    connection.username = decipher(connection.username)
-    connection.password = ''
     return res.json({
-      connection: connection
+      connection: forClient(connection)
     })
   })
 })
@@ -84,12 +86,8 @@ router.post('/api/connections', mustBeAdmin, function (req, res) {
         error: 'Problem saving connection'
       })
     }
-    if (newConnection) {
-      newConnection.username = decipher(connection.username)
-      newConnection.password = ''
-    }
     return res.json({
-      connection: newConnection
+      connection: newConnection && forClient(newConnection)
     })
   })
 })
@@ -131,10 +129,8 @@ router.put('/api/connections/:_id', mustBeAdmin, function (req, res) {
           error: 'Problem saving connection'
         })
       }
-      connection.username = decipher(connection.username)
-      connection.password = ''
       return res.json({
-        connection: connection
+        connection: forClient(connection)
       })
     })
   })
