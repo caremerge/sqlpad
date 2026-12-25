@@ -9,6 +9,7 @@ describe('lib/config.js', function () {
   process.env.SQLPAD_DEBUG = 'FALSE'
   process.env.GOOGLE_CLIENT_ID = 'google-client-id'
   var config = require('../../lib/config.js')
+  var ConfigItem = require('../../models/ConfigItem.js')
 
   describe('#get()', function () {
     it('should get a value provided by default', function () {
@@ -31,6 +32,22 @@ describe('lib/config.js', function () {
   describe('#getAllValues', function () {
     it('should return an object', function () {
       config.getAllValues().should.exist
+    })
+  })
+
+  describe('#getPublicValues', function () {
+    it('should include values the client needs', function () {
+      config.getPublicValues().should.include.keys('baseUrl', 'allowCsvDownload', 'editorWordWrap')
+    })
+    it('should omit the admin email and sensitive values', function () {
+      var admin = ConfigItem.findOneByKey('admin')
+      admin.cliValue = 'admin@test.com'
+      admin.computeEffectiveValue()
+      var values = config.getPublicValues()
+      admin.cliValue = null
+      admin.computeEffectiveValue()
+      values.should.not.have.any.keys('admin', 'passphrase', 'googleClientId', 'googleClientSecret', 'smtpPassword')
+      JSON.stringify(values).should.not.contain('admin@test.com')
     })
   })
 })

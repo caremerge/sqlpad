@@ -6,7 +6,7 @@ var _ = require('lodash')
 
 router.get('/api/config', function (req, res) {
   return res.json({
-    config: config.getAllValues()
+    config: config.getPublicValues()
   })
 })
 
