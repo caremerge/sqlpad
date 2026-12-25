@@ -21,7 +21,6 @@ import Tooltip from 'react-bootstrap/lib/Tooltip'
 import OverlayTrigger from 'react-bootstrap/lib/OverlayTrigger'
 import HelpBlock from 'react-bootstrap/lib/HelpBlock'
 import fetchJson from './utilities/fetch-json.js'
-import uuid from 'uuid'
 import keymaster from 'keymaster'
 import SchemaInfo from './components/SchemaInfo.js'
 import QueryResultDataTable from './components/QueryResultDataTable.js'
@@ -178,7 +177,6 @@ class QueryEditor extends React.Component {
   }
 
   state = {
-    cacheKey: uuid.v1(),
     connections: [],
     availableTags: [],
     isSaving: false,
@@ -298,7 +296,6 @@ class QueryEditor extends React.Component {
     setTimeout(this.runningTimer, 60)
     var postData = {
       connectionId: this.state.query.connectionId,
-      cacheKey: this.state.cacheKey,
       queryName: this.state.query.name,
       queryText: queryToRun
     }
@@ -531,7 +528,6 @@ class QueryEditor extends React.Component {
                           {...this.props}
                           isRunning={this.state.isRunning}
                           runQueryStartTime={this.state.runQueryStartTime}
-                          cacheKey={this.state.cacheKey}
                           runSeconds={this.state.runSeconds}
                           queryResult={this.state.queryResult} />
                         <div style={{position: 'absolute', top: 29, bottom: 3, left: 0, right: 2}}>

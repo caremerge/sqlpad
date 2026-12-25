@@ -18,8 +18,8 @@ class QueryResultHeader extends React.Component {
         </div>
       )
     }
-    const csvDownloadLink = this.props.config.baseUrl + '/download-results/' + this.props.cacheKey + '.csv'
-    const xlsxDownloadLink = this.props.config.baseUrl + '/download-results/' + this.props.cacheKey + '.xlsx'
+    const csvDownloadLink = this.props.config.baseUrl + '/download-results/' + this.props.queryResult.cacheKey + '.csv'
+    const xlsxDownloadLink = this.props.config.baseUrl + '/download-results/' + this.props.queryResult.cacheKey + '.xlsx'
     const serverSec = (this.props.queryResult ? (this.props.queryResult.queryRunTime / 1000) + ' sec.' : '')
     const rowCount = (this.props.queryResult && this.props.queryResult.rows ? this.props.queryResult.rows.length : '')
     const downloadLinks = () => {
