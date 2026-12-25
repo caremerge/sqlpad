@@ -273,7 +273,9 @@ class InviteUserForm extends React.Component {
     this.state = {
       email: null,
       role: null,
-      isInviting: null
+      isInviting: null,
+      invitedEmail: null,
+      signupPath: null
     }
     this.onEmailChange = this.onEmailChange.bind(this)
     this.onRoleChange = this.onRoleChange.bind(this)
@@ -307,7 +309,9 @@ class InviteUserForm extends React.Component {
         Alert.success('User Whitelisted')
         this.setState({
           email: null,
-          role: null
+          role: null,
+          invitedEmail: user.email,
+          signupPath: json.signupPath
         })
         this.props.loadUsersFromServer()
       })
@@ -325,8 +329,9 @@ class InviteUserForm extends React.Component {
           <Form>
             <p>
               Users may only sign up if they have first been whitelisted.
-              Once whitelisted, invite them to
-              continue the sign-up process on the <a href={this.props.config.baseUrl + '/signup'}>signup page</a>.
+              Once whitelisted, they finish signing up with a single-use signup link.
+              The link is emailed to them if email is configured.
+              Otherwise share it with them yourself.
             </p>
             <p>
               <strong>Admins</strong> can add and edit database connections,
@@ -348,6 +353,11 @@ class InviteUserForm extends React.Component {
             <Button onClick={this.onInviteClick} disabled={this.state.isInviting}>
               Whitelist User
             </Button>
+            {this.state.signupPath ? (
+              <p style={{marginTop: 10}}>
+                <a href={this.state.signupPath}>Signup link for {this.state.invitedEmail}</a>
+              </p>
+            ) : null}
           </Form>
         </Panel>
       </div>

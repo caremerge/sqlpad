@@ -7,6 +7,7 @@ Install a specific version `npm i -g sqlpad@2.1.3`
 ## next (in development)
 - added systemd socket activation support (epeli)
 - added option to disable update check
+- signup for invited users, the `admin` seeded user, and whitelisted domains now requires a single-use signup link (whitelisted domain signup requires SMTP)
 
 ## 2.2.0
 ### May 29, 2017

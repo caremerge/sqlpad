@@ -98,7 +98,7 @@ key = "admin"
 cliFlag = "admin"
 envVar = "SQLPAD_ADMIN"
 default = ""
-description = "Email address to whitelist/give admin permissions to via command line or environment variable. Useful to preset Admin account or to reinstate admin access without access to the UI."
+description = "Email address to whitelist/give admin permissions to via command line or environment variable. Useful to preset Admin account or to reinstate admin access without access to the UI. If that user has not signed up yet, the signup link to finish registration is written to the server console at startup."
 
 [[configItems]]
 interface = "env"
@@ -251,7 +251,7 @@ key = "whitelistedDomains"
 label = "Whitelisted Domains"
 envVar = "WHITELISTED_DOMAINS"
 cliFlag = "whitelisted-domains"
-description = "Allows whitelisting of email domains so individual email addresses do not need to be whitelisted. Domains must be delimited by whitespace. For example, 'baz.com foo.bar.com' will whitelist sara@baz.com and john@foo.bar.com"
+description = "Allows whitelisting of email domains so individual email addresses do not need to be whitelisted. Domains must be delimited by whitespace. For example, 'baz.com foo.bar.com' will whitelist sara@baz.com and john@foo.bar.com. Signing up with a password requires SMTP to be configured, as the account is only created once the signup link emailed to that address is opened."
 default = ""
 
 [[configItems]]
