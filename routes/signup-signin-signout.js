@@ -2,6 +2,7 @@ var passport = require('passport')
 var router = require('express').Router()
 var config = require('../lib/config.js')
 var checkWhitelist = require('../lib/check-whitelist')
+var authThrottle = require('../lib/auth-throttle.js')
 var User = require('../models/User.js')
 
 // NOTE: getting config here during module init is okay
@@ -61,9 +62,18 @@ if (!DISABLE_USERPASS_AUTH) {
     })
   })
 
-  router.post('/api/signin', passport.authenticate('local'), function (req, res) {
-    // if it makes it here, the authentication succeded
-    res.json({})
+  router.post('/api/signin', function (req, res, next) {
+    passport.authenticate('local', function (err, user, info) {
+      if (err) return next(err)
+      if (!user) {
+        if (info && info.retryAfter) return authThrottle.sendTooManyAttempts(res, info.retryAfter)
+        return res.sendStatus(401)
+      }
+      req.logIn(user, function (err) {
+        if (err) return next(err)
+        res.json({})
+      })
+    })(req, res, next)
   })
 }
 

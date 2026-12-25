@@ -5,6 +5,7 @@ var BasicStrategy = require('passport-http').BasicStrategy
 var User = require('../models/User.js')
 var config = require('../lib/config.js')
 var checkWhitelist = require('../lib/check-whitelist.js')
+var authThrottle = require('../lib/auth-throttle.js')
 var async = require('async')
 
 const BASE_URL = config.get('baseUrl')
@@ -33,41 +34,51 @@ passport.deserializeUser(function (id, done) {
   })
 })
 
+// Shared by every strategy that checks a password. Attempts are throttled
+// per account and per client before the password is compared.
+function verifyPassword (req, email, password, done) {
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return done(null, false, {message: 'wrong email or password'})
+  }
+  var accountKey = authThrottle.accountKey(email)
+  var clientKey = authThrottle.clientKey(req)
+  var retryAfter = authThrottle.attempt([
+    [authThrottle.signIn.account, accountKey],
+    [authThrottle.signIn.client, clientKey]
+  ])
+  if (retryAfter) {
+    return done(null, false, {message: 'too many attempts', retryAfter: retryAfter})
+  }
+  User.findOneByEmail(email, function (err, user) {
+    if (err) return done(err)
+    if (!user || !user.passhash) return done(null, false, {message: 'wrong email or password'})
+    user.comparePasswordToHash(password, function (err, isMatch) {
+      if (err) return done(err)
+      if (!isMatch) return done(null, false, {message: 'wrong email or password'})
+      authThrottle.signIn.account.reset(accountKey)
+      authThrottle.signIn.client.release(clientKey)
+      return done(null, user)
+    })
+  })
+}
+
 if (!DISABLE_USERPASS_AUTH) {
   passport.use(new PassportLocalStrategy({
-    usernameField: 'email'
-  }, function passportLocalStrategyHandler (email, password, done) {
-    User.findOneByEmail(email, function (err, user) {
-      if (err) return done(err)
-      if (!user) return done(null, false, {message: 'wrong email or password'})
-      user.comparePasswordToHash(password, function (err, isMatch) {
-        if (err) return done(err)
-        if (isMatch) {
-          return done(null, {
-            id: user._id,
-            _id: user._id,
-            role: user.role,
-            email: user.email
-          })
-        }
-        return done(null, false, {message: 'wrong email or password'})
+    usernameField: 'email',
+    passReqToCallback: true
+  }, function passportLocalStrategyHandler (req, email, password, done) {
+    verifyPassword(req, email, password, function (err, user, info) {
+      if (err || !user) return done(err, user, info)
+      return done(null, {
+        id: user._id,
+        _id: user._id,
+        role: user.role,
+        email: user.email
       })
     })
   }))
 
-  passport.use(new BasicStrategy(
-    function (username, password, callback) {
-      User.findOneByEmail(username, function (err, user) {
-        if (err) return callback(err)
-        if (!user) return callback(null, false)
-        user.comparePasswordToHash(password, function (err, isMatch) {
-          if (err) return callback(err)
-          if (!isMatch) return callback(null, false)
-          return callback(null, user)
-        })
-      })
-    }
-  ))
+  passport.use(new BasicStrategy({passReqToCallback: true}, verifyPassword))
 }
 
 if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET && PUBLIC_URL) {
