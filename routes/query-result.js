@@ -2,6 +2,7 @@ var runQuery = require('../lib/run-query.js')
 var sanitize = require('sanitize-filename')
 var moment = require('moment')
 var async = require('async')
+var uuid = require('uuid')
 var router = require('express').Router()
 var config = require('../lib/config.js')
 var decipher = require('../lib/decipher.js')
@@ -28,7 +29,6 @@ router.get('/api/query-result/:_queryId', mustBeAuthenticatedOrChartLink, functi
     }
     var data = {
       connectionId: query.connectionId,
-      cacheKey: query._id,
       queryName: query.name,
       queryText: query.queryText
     }
@@ -52,7 +52,6 @@ router.get('/api/query-result/:_queryId', mustBeAuthenticatedOrChartLink, functi
 router.post('/api/query-result', mustBeAuthenticated, function (req, res) {
   var data = {
     connectionId: req.body.connectionId,
-    cacheKey: req.body.cacheKey,
     queryName: req.body.queryName,
     queryText: req.body.queryText
   }
@@ -79,6 +78,8 @@ router.post('/api/query-result', mustBeAuthenticated, function (req, res) {
 })
 
 function getQueryResult (data, getQueryResultCallback) {
+  // Download files are keyed per execution so their urls can't be derived from a saved query id
+  data.cacheKey = uuid.v4()
   async.waterfall([
     function startwaterfall (waterfallNext) {
       waterfallNext(null, data)
@@ -108,18 +109,15 @@ function getConnection (data, next) {
 function updateCache (data, next) {
   var now = new Date()
   var expirationDate = new Date(now.getTime() + (1000 * 60 * 60 * 8)) // 8 hours in the future.
-  Cache.findOneByCacheKey(data.cacheKey, function (err, cache) {
+  var cache = new Cache({
+    cacheKey: data.cacheKey,
+    queryName: sanitize((data.queryName || 'SQLPad Query Results') + ' ' + moment().format('YYYY-MM-DD')),
+    expiration: expirationDate
+  })
+  cache.save(function (err, newCache) {
     if (err) return next(err)
-    if (!cache) {
-      cache = new Cache({cacheKey: data.cacheKey})
-    }
-    cache.queryName = sanitize((data.queryName || 'SQLPad Query Results') + ' ' + moment().format('YYYY-MM-DD'))
-    cache.expiration = expirationDate
-    cache.save(function (err, newCache) {
-      if (err) return next(err)
-      data.cache = newCache
-      return next(null, data)
-    })
+    data.cache = newCache
+    return next(null, data)
   })
 }
 
