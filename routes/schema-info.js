@@ -73,6 +73,7 @@ router.get('/api/schema-info/:connectionId', mustBeAuthenticated,
 
     connection.username = decipher(connection.username)
     connection.password = decipher(connection.password)
+    if (connection.socksPassword) connection.socksPassword = decipher(connection.socksPassword)
     connection.maxRows = typeof Number.MAX_SAFE_INTEGER === 'undefined' ? 9007199254740991 : Number.MAX_SAFE_INTEGER
 
     let primarySchemaSql = ''

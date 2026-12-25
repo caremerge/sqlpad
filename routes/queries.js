@@ -1,6 +1,5 @@
 var router = require('express').Router()
 var config = require('../lib/config.js')
-var Connection = require('../models/Connection.js')
 var Query = require('../models/Query.js')
 var mustBeAuthenticated = require('../middleware/must-be-authenticated.js')
 var mustBeAuthenticatedOrChartLink = require('../middleware/must-be-authenticated-or-chart-link-noauth.js')
@@ -68,31 +67,15 @@ router.get('/api/queries', mustBeAuthenticated, function (req, res) {
 })
 
 router.get('/api/queries/:_id', mustBeAuthenticatedOrChartLink, function (req, res) {
-  Connection.findAll(function (err, connections) {
+  Query.findOneById(req.params._id, function (err, query) {
     if (err) {
       console.error(err)
       return res.json({
-        error: 'Problem querying connection database'
+        error: 'Problem querying query database'
       })
     }
-    Query.findOneById(req.params._id, function (err, query) {
-      if (err) {
-        console.error(err)
-        return res.json({
-          error: 'Problem querying query database',
-          connections: connections
-        })
-      }
-      if (!query) {
-        return res.json({
-          connections: connections,
-          query: {}
-        })
-      }
-      return res.json({
-        connections: connections,
-        query: query
-      })
+    return res.json({
+      query: query || {}
     })
   })
 })
