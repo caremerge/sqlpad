@@ -20,7 +20,7 @@ router.get('/api/users/current', function (req, res) {
   }
 })
 
-router.get('/api/users', mustBeAuthenticated, function (req, res) {
+router.get('/api/users', mustBeAuthenticated, mustBeAdmin, function (req, res) {
   User.findAll(function (err, users) {
     if (err) {
       console.error(err)
