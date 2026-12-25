@@ -10,13 +10,14 @@ router.get('/download-results/:cacheKey.csv', function (req, res, next) {
         console.error(err)
         return next(err)
       }
-      if (!cache) {
+      var filePath = cache && cache.csvFilePath()
+      if (!filePath) {
         return next(new Error('Cache not found'))
       }
       var filename = cache.queryName + '.csv'
       res.setHeader('Content-disposition', 'attachment; filename="' + encodeURIComponent(filename) + '"')
       res.setHeader('Content-Type', 'text/csv')
-      fs.createReadStream(cache.csvFilePath()).pipe(res)
+      fs.createReadStream(filePath).pipe(res)
     })
   }
 })
@@ -28,13 +29,14 @@ router.get('/download-results/:cacheKey.xlsx', function (req, res, next) {
         console.error(err)
         return next(err)
       }
-      if (!cache) {
+      var filePath = cache && cache.xlsxFilePath()
+      if (!filePath) {
         return next(new Error('Cache not found'))
       }
       var filename = cache.queryName + '.xlsx'
       res.setHeader('Content-disposition', 'attachment; filename="' + encodeURIComponent(filename) + '"')
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-      fs.createReadStream(cache.xlsxFilePath()).pipe(res)
+      fs.createReadStream(filePath).pipe(res)
     })
   }
 })

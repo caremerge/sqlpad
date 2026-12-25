@@ -28,12 +28,26 @@ var Cache = function Cache (data) {
   this.modifiedDate = data.modifiedDate
 }
 
+var CACHE_DIR = path.resolve(DB_PATH, 'cache')
+
+// Returns null when the cache key does not name a plain file directly inside CACHE_DIR
+function resultFilePath (cacheKey, extension) {
+  if (typeof cacheKey !== 'string' || !cacheKey || cacheKey.indexOf('\0') !== -1) {
+    return null
+  }
+  var filePath = path.resolve(CACHE_DIR, cacheKey + extension)
+  if (path.dirname(filePath) !== CACHE_DIR || path.basename(filePath) !== cacheKey + extension) {
+    return null
+  }
+  return filePath
+}
+
 Cache.prototype.xlsxFilePath = function CacheXlsxFilePath () {
-  return path.join(DB_PATH, '/cache/', this.cacheKey + '.xlsx')
+  return resultFilePath(this.cacheKey, '.xlsx')
 }
 
 Cache.prototype.csvFilePath = function CacheCsvFilePath () {
-  return path.join(DB_PATH, '/cache/', this.cacheKey + '.csv')
+  return resultFilePath(this.cacheKey, '.csv')
 }
 
 Cache.prototype.filePaths = function CacheFilePaths () {
@@ -42,7 +56,7 @@ Cache.prototype.filePaths = function CacheFilePaths () {
   return [
     this.xlsxFilePath(),
     this.csvFilePath()
-  ]
+  ].filter(Boolean)
 }
 
 Cache.prototype.removeFiles = function CacheRemoveFiles () {
@@ -62,6 +76,11 @@ Cache.prototype.expire = function CacheExpire () {
 Cache.prototype.writeXlsx = function CacheWriteXlsx (queryResult, callback) {
   // TODO - record that xlsx was written for this cache item?
   var self = this
+  var filePath = self.xlsxFilePath()
+  if (!filePath) {
+    console.error('Invalid cache key for result file: ' + self.cacheKey)
+    return callback()
+  }
   // loop through rows and build out an array of arrays
   var resultArray = []
   resultArray.push(queryResult.fields)
@@ -74,7 +93,7 @@ Cache.prototype.writeXlsx = function CacheWriteXlsx (queryResult, callback) {
     resultArray.push(row)
   }
   var xlsxBuffer = xlsx.build([{name: 'query-results', data: resultArray}]) // returns a buffer
-  fs.writeFile(self.xlsxFilePath(), xlsxBuffer, function (err) {
+  fs.writeFile(filePath, xlsxBuffer, function (err) {
     // if there's an error log it but otherwise continue on
     // we can still send results even if download file failed to create
     if (err) {
@@ -87,12 +106,17 @@ Cache.prototype.writeXlsx = function CacheWriteXlsx (queryResult, callback) {
 Cache.prototype.writeCsv = function CacheWriteCsv (queryResult, callback) {
   // TODO - record csv was written for this cache item?
   var self = this
+  var filePath = self.csvFilePath()
+  if (!filePath) {
+    console.error('Invalid cache key for result file: ' + self.cacheKey)
+    return callback()
+  }
   json2csv({data: queryResult.rows, fields: queryResult.fields}, function (err, csv) {
     if (err) {
       console.log(err)
       return callback()
     }
-    fs.writeFile(self.csvFilePath(), csv, function (err) {
+    fs.writeFile(filePath, csv, function (err) {
       if (err) console.log(err)
       return callback()
     })
